@@ -54,6 +54,7 @@ namespace Concurrency // since namespace pplx = Concurrency
 #else
 
 #include <boost/asio/basic_waitable_timer.hpp>
+#include <boost/system/system_error.hpp>
 #include "pplx/threadpool.h"
 
 namespace pplx
@@ -92,8 +93,14 @@ namespace pplx
         {
             auto registration = token.register_callback([timer]
             {
-                boost::system::error_code ignored;
-                timer->cancel(ignored);
+                try
+                {
+                    timer->cancel();
+                }
+                catch (const boost::system::system_error&)
+                {
+                    // Timer cancellation is best-effort.
+                }
             });
 
             result.then([token, registration](pplx::task<void>)
